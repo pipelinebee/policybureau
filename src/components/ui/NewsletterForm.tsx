@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState, useTransition, type FormEvent } from "react";
+import { subscribeToNewsletter } from "@/lib/actions/newsletter";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -8,6 +9,7 @@ export default function NewsletterForm() {
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [subscribed, setSubscribed] = useState(false);
+  const [isPending, startTransition] = useTransition();
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -16,7 +18,14 @@ export default function NewsletterForm() {
       return;
     }
     setError(null);
-    setSubscribed(true);
+    startTransition(async () => {
+      const result = await subscribeToNewsletter(email);
+      if (!result.ok) {
+        setError(result.error ?? "Something went wrong. Try again later.");
+        return;
+      }
+      setSubscribed(true);
+    });
   }
 
   if (subscribed) {
@@ -37,8 +46,7 @@ export default function NewsletterForm() {
           <path d="M6.5 11.3l3 3 6-6.6" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
         <p className="text-sm text-ink">
-          You&rsquo;re on the list. In Stage 1 this doesn&rsquo;t send anything — no
-          message was actually sent.
+          You&rsquo;re on the list. Check your inbox for a confirmation email.
         </p>
       </div>
     );
@@ -60,7 +68,8 @@ export default function NewsletterForm() {
           onChange={(event) => setEmail(event.target.value)}
           aria-invalid={error ? "true" : undefined}
           aria-describedby={error ? "newsletter-error" : undefined}
-          className="w-full rounded-input border border-rule bg-surface px-3.5 py-2.5 text-sm text-ink placeholder:text-slate focus:outline-none"
+          disabled={isPending}
+          className="w-full rounded-input border border-rule bg-surface px-3.5 py-2.5 text-sm text-ink placeholder:text-slate focus:outline-none disabled:opacity-60"
         />
         {error && (
           <p id="newsletter-error" role="alert" className="mt-1.5 text-xs text-status-rose">
@@ -70,9 +79,10 @@ export default function NewsletterForm() {
       </div>
       <button
         type="submit"
-        className="shrink-0 rounded-input bg-bureau px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-bureau-hover"
+        disabled={isPending}
+        className="shrink-0 rounded-input bg-bureau px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-bureau-hover disabled:opacity-60"
       >
-        Sign up
+        {isPending ? "Signing up…" : "Sign up"}
       </button>
     </form>
   );
