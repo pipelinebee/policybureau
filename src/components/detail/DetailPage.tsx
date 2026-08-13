@@ -7,7 +7,7 @@ import StatusChip from "@/components/ui/StatusChip";
 import StageRail from "@/components/ui/StageRail";
 import ActionBar from "@/components/ui/ActionBar";
 import PlainEnglishBlock from "@/components/ui/PlainEnglishBlock";
-import SampleChip from "@/components/data/SampleChip";
+import OfficialSummaryBlock from "@/components/ui/OfficialSummaryBlock";
 
 type DetailPageProps = {
   typeLabel: string;
@@ -17,7 +17,11 @@ type DetailPageProps = {
   status: StatusInfo;
   lastVerified: string;
   officialSource: { label: string; url: string };
-  plainEnglish: PlainEnglish;
+  dataChip: ReactNode;
+  /** Sample-data path: a fabricated four-part plain-English breakdown. */
+  plainEnglish?: PlainEnglish;
+  /** Live-data path: the real official summary text, or null if none published yet. */
+  officialSummary?: string | null;
   stages: readonly string[];
   stageIndex: number;
   importantDates: ImportantDate[];
@@ -35,7 +39,9 @@ export default function DetailPage({
   status,
   lastVerified,
   officialSource,
+  dataChip,
   plainEnglish,
+  officialSummary,
   stages,
   stageIndex,
   importantDates,
@@ -57,7 +63,7 @@ export default function DetailPage({
               {typeLabel}
             </span>
             <span className="font-mono text-xs text-slate">{identifier}</span>
-            <SampleChip />
+            {dataChip}
           </div>
 
           <h1 className="mt-3 max-w-3xl font-display text-3xl font-semibold leading-tight text-ink sm:text-4xl">
@@ -87,7 +93,11 @@ export default function DetailPage({
 
       <div className="mx-auto grid max-w-[1180px] grid-cols-1 gap-10 px-4 py-12 sm:px-6 sm:py-14 lg:grid-cols-[1fr_320px]">
         <div className="flex flex-col gap-10">
-          <PlainEnglishBlock content={plainEnglish} />
+          {plainEnglish ? (
+            <PlainEnglishBlock content={plainEnglish} />
+          ) : (
+            <OfficialSummaryBlock summary={officialSummary ?? null} />
+          )}
 
           <section aria-labelledby="important-dates-heading">
             <h2 id="important-dates-heading" className="font-display text-xl font-semibold text-ink">

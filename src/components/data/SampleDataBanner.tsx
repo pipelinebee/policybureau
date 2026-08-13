@@ -27,8 +27,9 @@ export default function SampleDataBanner() {
     <div className="border-b border-rule bg-lilac">
       <div className="mx-auto flex max-w-[1180px] items-center justify-between gap-4 px-4 py-2 text-sm text-ink sm:px-6">
         <p>
-          <strong className="font-semibold">Demonstration data</strong> — not
-          live government information.
+          <strong className="font-semibold">Legislation is live</strong> from
+          Congress.gov. <strong className="font-semibold">Regulations and executive orders</strong>{" "}
+          below are still demonstration data, not real government records.
         </p>
         <button
           type="button"

@@ -1,19 +1,22 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import SearchInput from "@/components/ui/SearchInput";
-import ItemCard from "@/components/ui/ItemCard";
+import ItemCard, { type ItemCardData } from "@/components/ui/ItemCard";
 import StatusChip from "@/components/ui/StatusChip";
 import DaysRemainingChip from "@/components/ui/DaysRemainingChip";
 import NewsletterForm from "@/components/ui/NewsletterForm";
 import SampleChip from "@/components/data/SampleChip";
+import LiveChip from "@/components/data/LiveChip";
 import {
   getFeedItems,
-  getRecentlyUpdated,
   getDeadlineItems,
   getTrendingIssues,
   daysUntil,
   typeLabel,
 } from "@/data/sample";
+import { getLiveBills } from "@/data/live/bills";
+
+export const revalidate = 300;
 
 export const metadata: Metadata = {
   title: "The Policy Bureau",
@@ -40,14 +43,39 @@ const HOW_IT_WORKS = [
   },
 ];
 
-export default function HomePage() {
-  const briefing = getRecentlyUpdated(4);
-  const legislationLane = getFeedItems("bill").slice(0, 3);
-  const regulationsLane = getFeedItems("regulation").slice(0, 3);
-  const executiveOrdersLane = getFeedItems("executive-order").slice(0, 3);
+type HomeItem = ItemCardData & { id: string; lastUpdated: string; isLive: boolean };
+
+export default async function HomePage() {
+  const liveBills = await getLiveBills(40);
+  const liveBillItems: HomeItem[] = liveBills.map((bill) => ({
+    kind: "bill",
+    id: bill.id,
+    identifier: bill.identifier,
+    title: bill.title,
+    summary: bill.summary,
+    status: bill.status,
+    href: bill.href,
+    lastUpdated: bill.lastUpdated,
+    isLive: true,
+  }));
+  const sampleItems: HomeItem[] = [
+    ...getFeedItems("regulation"),
+    ...getFeedItems("executive-order"),
+  ].map((item) => ({ ...item, isLive: false }));
+
+  const allItems = [...liveBillItems, ...sampleItems];
+  const byRecency = (a: HomeItem, b: HomeItem) =>
+    a.lastUpdated < b.lastUpdated ? 1 : -1;
+
+  const briefing = [...allItems].sort(byRecency).slice(0, 4);
+  const recentlyUpdated = [...allItems].sort(byRecency).slice(0, 6);
+  const legislationLane = liveBillItems.slice(0, 3);
+  const regulationsLane = sampleItems.filter((i) => i.kind === "regulation").slice(0, 3);
+  const executiveOrdersLane = sampleItems
+    .filter((i) => i.kind === "executive-order")
+    .slice(0, 3);
   const trendingIssues = getTrendingIssues(6);
   const deadlines = getDeadlineItems(4);
-  const recentlyUpdated = getRecentlyUpdated(6);
 
   return (
     <>
@@ -73,7 +101,9 @@ export default function HomePage() {
             <h2 id="briefing-heading" className="font-display text-2xl font-semibold text-ink">
               What changed today
             </h2>
-            <p className="text-sm text-slate">Last verified 2026-08-13</p>
+            <p className="text-sm text-slate">
+              Legislation is live · regulations &amp; executive orders are demonstration data
+            </p>
           </div>
           <ul className="mt-6 flex flex-col divide-y divide-rule rounded-card border border-rule bg-surface">
             {briefing.map((item) => (
@@ -84,7 +114,7 @@ export default function HomePage() {
                       {typeLabel(item.kind)}
                     </span>
                     <span className="font-mono text-xs text-slate">{item.identifier}</span>
-                    <SampleChip />
+                    {item.isLive ? <LiveChip /> : <SampleChip />}
                   </div>
                   <Link href={item.href} className="font-medium text-ink hover:text-bureau">
                     {item.title}
@@ -113,6 +143,7 @@ export default function HomePage() {
             <h2 id="trending-heading" className="font-display text-2xl font-semibold text-ink">
               Trending issues
             </h2>
+            <p className="mt-1 text-xs text-slate">From demonstration regulations &amp; executive orders</p>
             <ul className="mt-5 flex flex-wrap gap-2">
               {trendingIssues.map(({ issue, count }) => (
                 <li key={issue.id}>
@@ -165,7 +196,11 @@ export default function HomePage() {
           </h2>
           <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {recentlyUpdated.map((item) => (
-              <ItemCard key={`${item.kind}-${item.id}`} item={item} />
+              <ItemCard
+                key={`${item.kind}-${item.id}`}
+                item={item}
+                dataChip={item.isLive ? <LiveChip /> : <SampleChip />}
+              />
             ))}
           </div>
         </section>
@@ -220,7 +255,7 @@ function LaneSection({
 }: {
   title: string;
   viewAllHref: string;
-  items: ReturnType<typeof getFeedItems>;
+  items: HomeItem[];
 }) {
   return (
     <section aria-labelledby={`lane-${title}`}>
@@ -233,9 +268,17 @@ function LaneSection({
         </Link>
       </div>
       <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {items.map((item) => (
-          <ItemCard key={`${item.kind}-${item.id}`} item={item} />
-        ))}
+        {items.length === 0 ? (
+          <p className="text-sm text-slate">Nothing to show right now.</p>
+        ) : (
+          items.map((item) => (
+            <ItemCard
+              key={`${item.kind}-${item.id}`}
+              item={item}
+              dataChip={item.isLive ? <LiveChip /> : <SampleChip />}
+            />
+          ))
+        )}
       </div>
     </section>
   );

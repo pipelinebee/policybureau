@@ -83,3 +83,42 @@ shaped several redundant (deliberately so) safeguards rather than one:
 - Outbound "official source" links point to the real Congress.gov /
   Regulations.gov / FederalRegister.gov domains rather than a fabricated
   deep link, since a fake bill has no real record to link to.
+
+## Stage 2 — live legislation data
+
+Legislation moved from sample fixtures to real data pulled from the
+Congress.gov API into Supabase (`scripts/ingest-bills.mjs`, run manually via
+`npm run ingest:bills`). Regulations and executive orders are still sample
+data — this was a deliberate choice to finish one vertical for real rather
+than make all three "a little bit real." A few decisions worth recording:
+
+- **No fabricated analysis on real data.** Sample bills get a hand-written
+  four-part plain-English breakdown (what it does / why it matters / who's
+  affected / what happens next). Real bills don't get an invented version of
+  that — they show Congress.gov's own official summary when one has been
+  published, and an honest "not yet published" note when it hasn't, rather
+  than a confident-sounding analysis with no real basis. See
+  `OfficialSummaryBlock`.
+- **Stage/status is inferred, not authoritative.** Congress.gov doesn't
+  expose a clean "current stage" field, so `scripts/ingest-bills.mjs`
+  pattern-matches the bill's latest action text against keywords
+  ("Became Public Law," "Committee," etc.) to place it on the same six-stage
+  rail as sample bills. This is explicitly disclosed in each live bill's
+  "sources and methodology" note, since it's a heuristic that can be wrong
+  at the edges, not a real status flag from the API.
+- **Sponsor party is shown as plain fact, not colored.** Real sponsor data
+  includes party affiliation. It's displayed as neutral text (e.g. "D · VA ·
+  District 7"), never color-coded — the palette's "never use red/blue as a
+  decorative pair" rule extends to party as much as it did to the original
+  palette choice.
+- **A distinct "Live · Congress.gov" chip**, styled as a solid Bureau Purple
+  pill (vs. the sample chip's lilac outline), replaces the Sample chip
+  wherever real bills appear — including inside the shared homepage
+  sections that mix live legislation with sample regulations/executive
+  orders. The site banner's copy was updated to state plainly which parts
+  are live and which aren't, rather than a single blanket "demonstration
+  data" notice that would now be inaccurate for part of the page.
+- Cross-links from sample regulations/executive orders to the old sample
+  bill fixtures were dropped (`resolveRelatedItem` now returns nothing for
+  bill-kind related items) rather than left pointing at IDs that no longer
+  resolve to a real page.

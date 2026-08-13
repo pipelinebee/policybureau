@@ -5,6 +5,7 @@ import { REGULATION_STAGES } from "@/data/sample/types";
 import { daysUntil } from "@/data/sample";
 import DetailPage from "@/components/detail/DetailPage";
 import DaysRemainingChip from "@/components/ui/DaysRemainingChip";
+import SampleChip from "@/components/data/SampleChip";
 import { formatDate } from "@/lib/format";
 
 export function generateStaticParams() {
@@ -41,6 +42,7 @@ export default async function RegulationPage(props: PageProps<"/regulations/[id]
       status={regulation.status}
       lastVerified={regulation.lastVerified}
       officialSource={regulation.officialSource}
+      dataChip={<SampleChip />}
       plainEnglish={regulation.plainEnglish}
       stages={REGULATION_STAGES}
       stageIndex={regulation.stageIndex}

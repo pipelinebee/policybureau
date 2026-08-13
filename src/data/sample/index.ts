@@ -119,9 +119,12 @@ function eoToFeedItem(e: (typeof executiveOrders)[number]): FeedItem {
   };
 }
 
+// Bills are excluded from the unscoped feed: legislation is now backed by
+// live Congress.gov data (see src/data/live/bills.ts), so these sample
+// fixtures are only reachable by explicitly asking for kind: "bill".
 export function getFeedItems(kind?: ItemKind): FeedItem[] {
+  if (kind === "bill") return bills.map(billToFeedItem);
   const all: FeedItem[] = [
-    ...bills.map(billToFeedItem),
     ...regulations.map(regulationToFeedItem),
     ...executiveOrders.map(eoToFeedItem),
   ];
@@ -180,15 +183,9 @@ export type ResolvedRelatedItem = {
 
 export function resolveRelatedItem(item: RelatedItem): ResolvedRelatedItem | undefined {
   if (item.kind === "bill") {
-    const bill = getBill(item.id);
-    if (!bill) return undefined;
-    return {
-      kind: "bill",
-      id: bill.id,
-      identifier: bill.billNumber,
-      title: bill.title,
-      href: hrefFor("bill", bill.id),
-    };
+    // Sample bill fixtures no longer correspond to a routable page —
+    // /legislation/[id] now looks up live Congress.gov data instead.
+    return undefined;
   }
   if (item.kind === "regulation") {
     const reg = getRegulation(item.id);

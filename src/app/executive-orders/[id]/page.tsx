@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { executiveOrders, getExecutiveOrder, getAgency } from "@/data/sample";
 import { EXECUTIVE_ORDER_STAGES } from "@/data/sample/types";
 import DetailPage from "@/components/detail/DetailPage";
+import SampleChip from "@/components/data/SampleChip";
 
 export function generateStaticParams() {
   return executiveOrders.map((eo) => ({ id: eo.id }));
@@ -41,6 +42,7 @@ export default async function ExecutiveOrderPage(
       status={eo.status}
       lastVerified={eo.lastVerified}
       officialSource={eo.officialSource}
+      dataChip={<SampleChip />}
       plainEnglish={eo.plainEnglish}
       stages={EXECUTIVE_ORDER_STAGES}
       stageIndex={eo.stageIndex}
