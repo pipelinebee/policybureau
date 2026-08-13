@@ -1,69 +1,242 @@
-import Image from "next/image";
+import Link from "next/link";
+import type { Metadata } from "next";
+import SearchInput from "@/components/ui/SearchInput";
+import ItemCard from "@/components/ui/ItemCard";
+import StatusChip from "@/components/ui/StatusChip";
+import DaysRemainingChip from "@/components/ui/DaysRemainingChip";
+import NewsletterForm from "@/components/ui/NewsletterForm";
+import SampleChip from "@/components/data/SampleChip";
+import {
+  getFeedItems,
+  getRecentlyUpdated,
+  getDeadlineItems,
+  getTrendingIssues,
+  daysUntil,
+  typeLabel,
+} from "@/data/sample";
 
-export default function Home() {
+export const metadata: Metadata = {
+  title: "The Policy Bureau",
+  description:
+    "Track federal legislation, regulations, and executive orders, explained in plain English.",
+  alternates: { canonical: "/" },
+};
+
+const HOW_IT_WORKS = [
+  {
+    step: "1",
+    title: "We track official sources",
+    body: "Every bill, rule, and order is pulled from the same official text Congress, agencies, and the White House publish.",
+  },
+  {
+    step: "2",
+    title: "We explain it in plain English",
+    body: "Each item gets a plain-language breakdown of what it does, why it matters, and who it affects — kept separate from the verified facts.",
+  },
+  {
+    step: "3",
+    title: "You follow what matters to you",
+    body: "See where something sits in its real procedural sequence, and what happens next.",
+  },
+];
+
+export default function HomePage() {
+  const briefing = getRecentlyUpdated(4);
+  const legislationLane = getFeedItems("bill").slice(0, 3);
+  const regulationsLane = getFeedItems("regulation").slice(0, 3);
+  const executiveOrdersLane = getFeedItems("executive-order").slice(0, 3);
+  const trendingIssues = getTrendingIssues(6);
+  const deadlines = getDeadlineItems(4);
+  const recentlyUpdated = getRecentlyUpdated(6);
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
+    <>
+      {/* Hero */}
+      <section className="border-b border-rule bg-surface">
+        <div className="mx-auto flex max-w-[1180px] flex-col items-start gap-6 px-4 py-16 sm:px-6 sm:py-20">
+          <h1 className="max-w-2xl font-display text-4xl font-semibold leading-[1.1] tracking-tight text-ink sm:text-5xl">
+            Understand what Washington is doing, why it matters, and what
+            happens next.
           </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+          <p className="max-w-xl text-base text-slate sm:text-lg">
+            The Policy Bureau tracks federal legislation, regulations, and
+            executive orders — and explains each one in plain English.
           </p>
+          <SearchInput />
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+      </section>
+
+      <div className="mx-auto flex max-w-[1180px] flex-col gap-16 px-4 py-16 sm:px-6 sm:gap-20 sm:py-20">
+        {/* What changed today */}
+        <section aria-labelledby="briefing-heading">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 id="briefing-heading" className="font-display text-2xl font-semibold text-ink">
+              What changed today
+            </h2>
+            <p className="text-sm text-slate">Last verified 2026-08-13</p>
+          </div>
+          <ul className="mt-6 flex flex-col divide-y divide-rule rounded-card border border-rule bg-surface">
+            {briefing.map((item) => (
+              <li key={`${item.kind}-${item.id}`} className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+                <div className="flex flex-col gap-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-xs font-semibold uppercase tracking-wide text-slate">
+                      {typeLabel(item.kind)}
+                    </span>
+                    <span className="font-mono text-xs text-slate">{item.identifier}</span>
+                    <SampleChip />
+                  </div>
+                  <Link href={item.href} className="font-medium text-ink hover:text-bureau">
+                    {item.title}
+                  </Link>
+                </div>
+                <StatusChip status={item.status} />
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        {/* Three lanes */}
+        <div className="flex flex-col gap-14">
+          <LaneSection title="Legislation" viewAllHref="/legislation" items={legislationLane} />
+          <LaneSection title="Regulations" viewAllHref="/regulations" items={regulationsLane} />
+          <LaneSection
+            title="Executive orders"
+            viewAllHref="/executive-orders"
+            items={executiveOrdersLane}
+          />
         </div>
-      </main>
-    </div>
+
+        {/* Trending issues + deadlines approaching */}
+        <div className="grid grid-cols-1 gap-14 lg:grid-cols-[1fr_1.4fr]">
+          <section aria-labelledby="trending-heading">
+            <h2 id="trending-heading" className="font-display text-2xl font-semibold text-ink">
+              Trending issues
+            </h2>
+            <ul className="mt-5 flex flex-wrap gap-2">
+              {trendingIssues.map(({ issue, count }) => (
+                <li key={issue.id}>
+                  <Link
+                    href="/issues"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-rule bg-surface px-3.5 py-1.5 text-sm font-medium text-ink transition-colors hover:border-bureau hover:text-bureau"
+                  >
+                    {issue.name}
+                    <span className="text-xs text-slate">{count}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <section aria-labelledby="deadlines-heading">
+            <h2 id="deadlines-heading" className="font-display text-2xl font-semibold text-ink">
+              Deadlines approaching
+            </h2>
+            <ul className="mt-5 flex flex-col gap-3">
+              {deadlines.map((item) => (
+                <li
+                  key={`${item.kind}-${item.id}`}
+                  className="flex flex-col gap-2 rounded-card border border-rule bg-surface p-4 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-xs font-semibold uppercase tracking-wide text-slate">
+                        {typeLabel(item.kind)}
+                      </span>
+                      <span className="font-mono text-xs text-slate">{item.identifier}</span>
+                    </div>
+                    <Link href={item.href} className="font-medium text-ink hover:text-bureau">
+                      {item.title}
+                    </Link>
+                  </div>
+                  {item.deadlineDate && (
+                    <DaysRemainingChip days={daysUntil(item.deadlineDate)} />
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        </div>
+
+        {/* Recently updated */}
+        <section aria-labelledby="recent-heading">
+          <h2 id="recent-heading" className="font-display text-2xl font-semibold text-ink">
+            Recently updated
+          </h2>
+          <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {recentlyUpdated.map((item) => (
+              <ItemCard key={`${item.kind}-${item.id}`} item={item} />
+            ))}
+          </div>
+        </section>
+
+        {/* How it works */}
+        <section id="how-it-works" aria-labelledby="how-it-works-heading">
+          <h2 id="how-it-works-heading" className="font-display text-2xl font-semibold text-ink">
+            How it works
+          </h2>
+          <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-3">
+            {HOW_IT_WORKS.map((step) => (
+              <div key={step.step} className="rounded-card border border-rule bg-surface p-5">
+                <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-bureau font-mono text-sm font-semibold text-white">
+                  {step.step}
+                </span>
+                <h3 className="mt-4 font-display text-lg font-semibold text-ink">
+                  {step.title}
+                </h3>
+                <p className="mt-2 text-sm text-slate">{step.body}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* Newsletter */}
+        <section
+          aria-labelledby="newsletter-heading"
+          className="rounded-card border border-rule bg-lilac p-6 sm:p-10"
+        >
+          <div className="max-w-xl">
+            <h2 id="newsletter-heading" className="font-display text-2xl font-semibold text-ink">
+              Get the weekly briefing
+            </h2>
+            <p className="mt-2 text-sm text-slate">
+              A once-a-week email summarizing what moved in Congress, federal
+              agencies, and the White House. No spam, unsubscribe anytime.
+            </p>
+            <div className="mt-5">
+              <NewsletterForm />
+            </div>
+          </div>
+        </section>
+      </div>
+    </>
+  );
+}
+
+function LaneSection({
+  title,
+  viewAllHref,
+  items,
+}: {
+  title: string;
+  viewAllHref: string;
+  items: ReturnType<typeof getFeedItems>;
+}) {
+  return (
+    <section aria-labelledby={`lane-${title}`}>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id={`lane-${title}`} className="font-display text-2xl font-semibold text-ink">
+          {title}
+        </h2>
+        <Link href={viewAllHref} className="text-sm font-medium text-bureau hover:text-bureau-hover">
+          View all →
+        </Link>
+      </div>
+      <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {items.map((item) => (
+          <ItemCard key={`${item.kind}-${item.id}`} item={item} />
+        ))}
+      </div>
+    </section>
   );
 }
