@@ -29,7 +29,7 @@ const HOW_IT_WORKS = [
   {
     step: "2",
     title: "We explain it in plain English",
-    body: "Each item gets a summary of its actual official text — what it does, why it matters, who's affected — kept visually separate from the verified facts. Not legal advice.",
+    body: "Each item gets a summary of its actual official text - what it does, why it matters and who's affected.",
   },
   {
     step: "3",
