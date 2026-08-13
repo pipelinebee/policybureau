@@ -29,7 +29,7 @@ const HOW_IT_WORKS = [
   {
     step: "2",
     title: "We explain it in plain English",
-    body: "Each item gets the real official summary when one has been published — never an invented one — kept separate from the verified facts.",
+    body: "Each item gets an AI-generated summary of its actual official text — what it does, why it matters, who's affected — kept visually separate from the verified facts, and labeled as AI-generated, not legal advice.",
   },
   {
     step: "3",
@@ -47,9 +47,9 @@ type HomeItem = ItemCardData & { id: string; lastUpdated: string; deadlineDate?:
 
 export default async function HomePage() {
   const [liveBills, liveRegulations, liveExecutiveOrders, trendingTopics] = await Promise.all([
-    getLiveBills(40),
-    getLiveRegulations(40),
-    getLiveExecutiveOrders(25),
+    getLiveBills({ limit: 40 }),
+    getLiveRegulations({ limit: 40 }),
+    getLiveExecutiveOrders({ limit: 25 }),
     getTrendingRegulationTopics(8),
   ]);
 

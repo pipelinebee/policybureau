@@ -2,7 +2,10 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import Wordmark from "@/components/brand/Wordmark";
+import { signOutAction } from "@/lib/actions/auth";
+import { createClient } from "@/lib/supabase-auth/browser";
 
 const NAV_LINKS = [
   { label: "Legislation", href: "/legislation" },
@@ -13,6 +16,24 @@ const NAV_LINKS = [
 
 export default function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [userEmail, setUserEmail] = useState<string | null>(null);
+  const pathname = usePathname();
+
+  useEffect(() => {
+    const supabase = createClient();
+    // Re-checked on every route change too: sign-in/out redirect via a
+    // Server Action, which is a soft client-side navigation that doesn't
+    // remount this layout-level component, so onAuthStateChange alone
+    // (which only fires for auth calls the browser client itself makes)
+    // won't see a session the server just set.
+    supabase.auth.getUser().then(({ data }) => setUserEmail(data.user?.email ?? null));
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUserEmail(session?.user?.email ?? null);
+    });
+    return () => subscription.unsubscribe();
+  }, [pathname]);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -43,12 +64,31 @@ export default function Header() {
         </nav>
 
         <div className="hidden items-center gap-3 sm:flex">
-          <Link
-            href="/sign-in"
-            className="rounded-input border border-rule bg-surface px-4 py-2 text-sm font-medium text-ink transition-colors hover:border-bureau hover:text-bureau"
-          >
-            Sign in
-          </Link>
+          {userEmail ? (
+            <>
+              <Link
+                href="/account"
+                className="text-sm font-medium text-slate transition-colors hover:text-bureau"
+              >
+                {userEmail}
+              </Link>
+              <form action={signOutAction}>
+                <button
+                  type="submit"
+                  className="rounded-input border border-rule bg-surface px-4 py-2 text-sm font-medium text-ink transition-colors hover:border-bureau hover:text-bureau"
+                >
+                  Sign out
+                </button>
+              </form>
+            </>
+          ) : (
+            <Link
+              href="/sign-in"
+              className="rounded-input border border-rule bg-surface px-4 py-2 text-sm font-medium text-ink transition-colors hover:border-bureau hover:text-bureau"
+            >
+              Sign in
+            </Link>
+          )}
         </div>
 
         <button
@@ -90,13 +130,33 @@ export default function Header() {
               </li>
             ))}
             <li className="mt-2 border-t border-rule pt-3">
-              <Link
-                href="/sign-in"
-                onClick={() => setMenuOpen(false)}
-                className="block rounded-input border border-rule bg-surface px-2 py-2.5 text-center text-base font-medium text-ink"
-              >
-                Sign in
-              </Link>
+              {userEmail ? (
+                <div className="flex flex-col gap-2">
+                  <Link
+                    href="/account"
+                    onClick={() => setMenuOpen(false)}
+                    className="block rounded-input border border-rule bg-surface px-2 py-2.5 text-center text-base font-medium text-ink"
+                  >
+                    {userEmail}
+                  </Link>
+                  <form action={signOutAction}>
+                    <button
+                      type="submit"
+                      className="w-full rounded-input border border-rule bg-surface px-2 py-2.5 text-center text-base font-medium text-ink"
+                    >
+                      Sign out
+                    </button>
+                  </form>
+                </div>
+              ) : (
+                <Link
+                  href="/sign-in"
+                  onClick={() => setMenuOpen(false)}
+                  className="block rounded-input border border-rule bg-surface px-2 py-2.5 text-center text-base font-medium text-ink"
+                >
+                  Sign in
+                </Link>
+              )}
             </li>
           </ul>
         </nav>

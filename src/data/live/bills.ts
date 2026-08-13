@@ -1,6 +1,6 @@
 import "server-only";
 import { supabase } from "@/lib/supabase";
-import type { StatusKind } from "@/data/sample/types";
+import type { PlainEnglish, StatusKind } from "@/data/sample/types";
 
 export type LiveBillRow = {
   id: string;
@@ -9,6 +9,8 @@ export type LiveBillRow = {
   bill_number: string;
   title: string;
   official_summary: string | null;
+  ai_plain_english: PlainEnglish | null;
+  ai_summary_generated_at: string | null;
   origin_chamber: string | null;
   introduced_date: string | null;
   latest_action_date: string | null;
@@ -59,12 +61,13 @@ function toSummaryItem(row: LiveBillRow): LiveBillSummaryItem {
   };
 }
 
-export async function getLiveBills(limit = 40): Promise<LiveBillSummaryItem[]> {
-  const { data, error } = await supabase
-    .from("bills")
-    .select("*")
-    .order("update_date", { ascending: false })
-    .limit(limit);
+export async function getLiveBills({
+  limit = 40,
+  statusKind,
+}: { limit?: number; statusKind?: StatusKind } = {}): Promise<LiveBillSummaryItem[]> {
+  let query = supabase.from("bills").select("*").order("update_date", { ascending: false });
+  if (statusKind) query = query.eq("status_kind", statusKind);
+  const { data, error } = await query.limit(limit);
 
   if (error) {
     console.error("getLiveBills failed:", error.message);

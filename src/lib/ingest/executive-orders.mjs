@@ -1,6 +1,8 @@
 // Shared ingestion logic for pulling executive orders from the Federal
 // Register API (no API key required) and upserting them into Supabase.
 import { createClient } from "@supabase/supabase-js";
+import { fetchExecutiveOrderFullText } from "./full-text.mjs";
+import { generatePlainEnglishSummary } from "./summarize.mjs";
 
 function daysAgo(dateString) {
   if (!dateString) return Infinity;
@@ -22,9 +24,13 @@ function classifyStatus(publicationDate) {
 export async function ingestExecutiveOrders({ limit = 25, log = console.log } = {}) {
   const SUPABASE_URL = process.env.SUPABASE_URL;
   const SUPABASE_SECRET_KEY = process.env.SUPABASE_SECRET_KEY;
+  const ANTHROPIC_API_KEY = process.env.ANTHROPIC_API_KEY;
 
   if (!SUPABASE_URL || !SUPABASE_SECRET_KEY) {
     throw new Error("Missing SUPABASE_URL or SUPABASE_SECRET_KEY.");
+  }
+  if (!ANTHROPIC_API_KEY) {
+    log("Warning: ANTHROPIC_API_KEY not set — skipping plain-English summary generation.");
   }
 
   const supabase = createClient(SUPABASE_URL, SUPABASE_SECRET_KEY, {
@@ -64,9 +70,39 @@ export async function ingestExecutiveOrders({ limit = 25, log = console.log } = 
 
     const publicationDate = detail?.publication_date ?? doc.publication_date ?? null;
     const status = classifyStatus(publicationDate);
+    const id = `eo-${eoNumber}`;
+
+    let aiSummaryFields = {};
+    if (ANTHROPIC_API_KEY) {
+      const { data: existing } = await supabase
+        .from("executive_orders")
+        .select("ai_plain_english")
+        .eq("id", id)
+        .maybeSingle();
+
+      if (!existing?.ai_plain_english) {
+        try {
+          const fullText = await fetchExecutiveOrderFullText(detail?.raw_text_url);
+          const aiSummary = await generatePlainEnglishSummary({
+            title: doc.title,
+            fullText,
+            apiKey: ANTHROPIC_API_KEY,
+          });
+          if (aiSummary) {
+            aiSummaryFields = {
+              ai_plain_english: aiSummary,
+              ai_summary_generated_at: new Date().toISOString(),
+            };
+            log(`    generated plain-English summary for E.O. ${eoNumber}`);
+          }
+        } catch (err) {
+          log(`    summary generation failed for E.O. ${eoNumber}: ${err.message}`);
+        }
+      }
+    }
 
     rows.push({
-      id: `eo-${eoNumber}`,
+      id,
       eo_number: eoNumber,
       title: doc.title,
       abstract: detail?.abstract ?? null,
@@ -79,6 +115,7 @@ export async function ingestExecutiveOrders({ limit = 25, log = console.log } = 
       status_kind: status.kind,
       status_label: status.label,
       ingested_at: new Date().toISOString(),
+      ...aiSummaryFields,
     });
 
     log(`  E.O. ${eoNumber} — ${doc.title.slice(0, 60)}`);

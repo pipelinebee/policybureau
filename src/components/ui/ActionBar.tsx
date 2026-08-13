@@ -1,55 +1,79 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { useRouter, usePathname } from "next/navigation";
 import ShareButton from "./ShareButton";
+import { toggleSaved, toggleTracked } from "@/lib/actions/items";
+import type { ItemKind } from "@/data/sample";
 
 type ActionBarProps = {
   title: string;
   officialSourceLabel: string;
   officialSourceUrl: string;
+  itemKind: ItemKind;
+  itemId: string;
+  initialSaved: boolean;
+  initialTracked: boolean;
 };
-
-const INERT_TOOLTIP = "Available when you create an account";
 
 export default function ActionBar({
   title,
   officialSourceLabel,
   officialSourceUrl,
+  itemKind,
+  itemId,
+  initialSaved,
+  initialTracked,
 }: ActionBarProps) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const [saved, setSaved] = useState(initialSaved);
+  const [tracked, setTracked] = useState(initialTracked);
+  const [isPending, startTransition] = useTransition();
+
+  function handleToggle(kind: "save" | "track") {
+    startTransition(async () => {
+      const result =
+        kind === "save" ? await toggleSaved(itemKind, itemId) : await toggleTracked(itemKind, itemId);
+
+      if (result.requiresSignIn) {
+        router.push(`/sign-in?next=${encodeURIComponent(pathname)}`);
+        return;
+      }
+      if (kind === "save") setSaved(result.active);
+      else setTracked(result.active);
+    });
+  }
+
   return (
     <div className="flex flex-wrap items-center gap-2.5">
-      <span className="group relative inline-block">
-        <button
-          type="button"
-          aria-disabled="true"
-          aria-describedby="action-tooltip-save"
-          className="inline-flex items-center gap-1.5 rounded-input border border-rule bg-surface px-3.5 py-2 text-sm font-medium text-slate"
-        >
-          Save
-        </button>
-        <span
-          id="action-tooltip-save"
-          role="tooltip"
-          className="pointer-events-none absolute left-1/2 top-full z-20 mt-2 w-max max-w-[200px] -translate-x-1/2 rounded-input bg-ink px-2.5 py-1.5 text-xs text-parchment opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
-        >
-          {INERT_TOOLTIP}
-        </span>
-      </span>
+      <button
+        type="button"
+        disabled={isPending}
+        onClick={() => handleToggle("save")}
+        aria-pressed={saved}
+        className={`inline-flex items-center gap-1.5 rounded-input border px-3.5 py-2 text-sm font-medium transition-colors disabled:opacity-60 ${
+          saved
+            ? "border-bureau bg-lilac text-bureau"
+            : "border-rule bg-surface text-ink hover:border-bureau"
+        }`}
+      >
+        {saved ? "Saved" : "Save"}
+      </button>
 
-      <span className="group relative inline-block">
-        <button
-          type="button"
-          aria-disabled="true"
-          aria-describedby="action-tooltip-track"
-          className="inline-flex items-center gap-1.5 rounded-input border border-rule bg-surface px-3.5 py-2 text-sm font-medium text-slate"
-        >
-          Track updates
-        </button>
-        <span
-          id="action-tooltip-track"
-          role="tooltip"
-          className="pointer-events-none absolute left-1/2 top-full z-20 mt-2 w-max max-w-[200px] -translate-x-1/2 rounded-input bg-ink px-2.5 py-1.5 text-xs text-parchment opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
-        >
-          {INERT_TOOLTIP}
-        </span>
-      </span>
+      <button
+        type="button"
+        disabled={isPending}
+        onClick={() => handleToggle("track")}
+        aria-pressed={tracked}
+        className={`inline-flex items-center gap-1.5 rounded-input border px-3.5 py-2 text-sm font-medium transition-colors disabled:opacity-60 ${
+          tracked
+            ? "border-bureau bg-lilac text-bureau"
+            : "border-rule bg-surface text-ink hover:border-bureau"
+        }`}
+      >
+        {tracked ? "Tracking" : "Track updates"}
+      </button>
 
       <ShareButton title={title} />
 

@@ -1,6 +1,6 @@
 export default function SearchInput() {
   return (
-    <div role="search" className="w-full max-w-xl">
+    <form action="/search" method="GET" role="search" className="w-full max-w-xl">
       <label htmlFor="site-search" className="sr-only">
         Search bills, regulations, and executive orders
       </label>
@@ -19,19 +19,18 @@ export default function SearchInput() {
         <input
           id="site-search"
           type="search"
+          name="q"
           placeholder="Search bills, regulations, and executive orders…"
           className="min-w-0 flex-1 bg-transparent px-1 py-2 text-sm text-ink placeholder:text-slate focus:outline-none"
         />
         <button
-          type="button"
+          type="submit"
           className="shrink-0 rounded-input bg-bureau px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-bureau-hover"
         >
           Search
         </button>
       </div>
-      <p className="mt-2 text-xs text-slate">
-        Search is coming in a later stage — this is a visual preview.
-      </p>
-    </div>
+      <p className="mt-2 text-xs text-slate">Searches titles across live legislation, regulations, and executive orders.</p>
+    </form>
   );
 }

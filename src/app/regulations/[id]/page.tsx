@@ -5,9 +5,10 @@ import { REGULATION_STAGES } from "@/data/sample/types";
 import DetailPage from "@/components/detail/DetailPage";
 import DaysRemainingChip from "@/components/ui/DaysRemainingChip";
 import LiveChip from "@/components/data/LiveChip";
+import { getItemState } from "@/data/live/user-items";
 import { formatDate } from "@/lib/format";
 
-export const revalidate = 300;
+// Not cached: this page renders per-user Save/Track state.
 
 function daysUntil(dateString: string): number {
   const target = new Date(`${dateString}T12:00:00Z`);
@@ -31,6 +32,7 @@ export default async function RegulationPage(props: PageProps<"/regulations/[id]
   const { id } = await props.params;
   const regulation = await getLiveRegulation(id);
   if (!regulation) notFound();
+  const itemState = await getItemState("regulation", regulation.id);
 
   const importantDates = [
     regulation.posted_date ? { label: "Posted", date: regulation.posted_date } : null,
@@ -58,13 +60,18 @@ export default async function RegulationPage(props: PageProps<"/regulations/[id]
         url: regulation.regulations_gov_url ?? "https://www.regulations.gov",
       }}
       dataChip={<LiveChip />}
+      itemKind="regulation"
+      itemId={regulation.id}
+      initialSaved={itemState.saved}
+      initialTracked={itemState.tracked}
+      plainEnglish={regulation.ai_plain_english ?? undefined}
       officialSummary={regulation.abstract}
       itemNoun="regulation"
       stages={REGULATION_STAGES}
       stageIndex={regulation.stage_index}
       importantDates={importantDates}
       relatedItems={[]}
-      sourceMethodology="Pulled live from the Regulations.gov API. Stage/status are inferred from document type and comment-period fields and may lag the official record by a few hours."
+      sourceMethodology="Pulled live from Regulations.gov. Stage/status are inferred from document type and comment-period fields and may lag the official record by a few hours."
       extraCta={
         regulation.open_for_comment && regulation.comment_end_date ? (
           <div className="flex flex-col gap-3 rounded-card border border-rule bg-status-amber-tint p-4 sm:flex-row sm:items-center sm:justify-between">

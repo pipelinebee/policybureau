@@ -1,12 +1,14 @@
 import "server-only";
 import { supabase } from "@/lib/supabase";
-import type { StatusKind } from "@/data/sample/types";
+import type { PlainEnglish, StatusKind } from "@/data/sample/types";
 
 export type LiveExecutiveOrderRow = {
   id: string;
   eo_number: string;
   title: string;
   abstract: string | null;
+  ai_plain_english: PlainEnglish | null;
+  ai_summary_generated_at: string | null;
   signing_date: string | null;
   publication_date: string | null;
   document_number: string | null;
@@ -48,12 +50,16 @@ function toSummaryItem(row: LiveExecutiveOrderRow): LiveExecutiveOrderSummaryIte
   };
 }
 
-export async function getLiveExecutiveOrders(limit = 25): Promise<LiveExecutiveOrderSummaryItem[]> {
-  const { data, error } = await supabase
+export async function getLiveExecutiveOrders({
+  limit = 25,
+  statusKind,
+}: { limit?: number; statusKind?: StatusKind } = {}): Promise<LiveExecutiveOrderSummaryItem[]> {
+  let query = supabase
     .from("executive_orders")
     .select("*")
-    .order("publication_date", { ascending: false })
-    .limit(limit);
+    .order("publication_date", { ascending: false });
+  if (statusKind) query = query.eq("status_kind", statusKind);
+  const { data, error } = await query.limit(limit);
 
   if (error) {
     console.error("getLiveExecutiveOrders failed:", error.message);

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import type { ImportantDate, PlainEnglish, RelatedItem, StatusInfo } from "@/data/sample/types";
-import { resolveRelatedItem, typeLabel as feedTypeLabel } from "@/data/sample";
+import { resolveRelatedItem, typeLabel as feedTypeLabel, type ItemKind } from "@/data/sample";
 import { formatDate, formatDateTime } from "@/lib/format";
 import StatusChip from "@/components/ui/StatusChip";
 import StageRail from "@/components/ui/StageRail";
@@ -18,6 +18,10 @@ type DetailPageProps = {
   lastVerified: string;
   officialSource: { label: string; url: string };
   dataChip: ReactNode;
+  itemKind: ItemKind;
+  itemId: string;
+  initialSaved: boolean;
+  initialTracked: boolean;
   /** Sample-data path: a fabricated four-part plain-English breakdown. */
   plainEnglish?: PlainEnglish;
   /** Live-data path: the real official summary text, or null if none published yet. */
@@ -42,6 +46,10 @@ export default function DetailPage({
   lastVerified,
   officialSource,
   dataChip,
+  itemKind,
+  itemId,
+  initialSaved,
+  initialTracked,
   plainEnglish,
   officialSummary,
   itemNoun = "item",
@@ -87,6 +95,10 @@ export default function DetailPage({
               title={title}
               officialSourceLabel={officialSource.label}
               officialSourceUrl={officialSource.url}
+              itemKind={itemKind}
+              itemId={itemId}
+              initialSaved={initialSaved}
+              initialTracked={initialTracked}
             />
           </div>
 

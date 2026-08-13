@@ -1,6 +1,6 @@
 import "server-only";
 import { supabase } from "@/lib/supabase";
-import type { StatusKind } from "@/data/sample/types";
+import type { PlainEnglish, StatusKind } from "@/data/sample/types";
 
 export type LiveRegulationRow = {
   id: string;
@@ -9,6 +9,8 @@ export type LiveRegulationRow = {
   document_type: string;
   title: string;
   abstract: string | null;
+  ai_plain_english: PlainEnglish | null;
+  ai_summary_generated_at: string | null;
   posted_date: string | null;
   comment_start_date: string | null;
   comment_end_date: string | null;
@@ -58,12 +60,13 @@ function toSummaryItem(row: LiveRegulationRow): LiveRegulationSummaryItem {
   };
 }
 
-export async function getLiveRegulations(limit = 40): Promise<LiveRegulationSummaryItem[]> {
-  const { data, error } = await supabase
-    .from("regulations")
-    .select("*")
-    .order("posted_date", { ascending: false })
-    .limit(limit);
+export async function getLiveRegulations({
+  limit = 40,
+  statusKind,
+}: { limit?: number; statusKind?: StatusKind } = {}): Promise<LiveRegulationSummaryItem[]> {
+  let query = supabase.from("regulations").select("*").order("posted_date", { ascending: false });
+  if (statusKind) query = query.eq("status_kind", statusKind);
+  const { data, error } = await query.limit(limit);
 
   if (error) {
     console.error("getLiveRegulations failed:", error.message);

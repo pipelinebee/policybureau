@@ -123,6 +123,66 @@ than make all three "a little bit real." A few decisions worth recording:
   bill-kind related items) rather than left pointing at IDs that no longer
   resolve to a real page.
 
+## Stage 4 — search, real explanations, and accounts
+
+### Search and filtering
+
+The hero search box and each index page's status filter are plain `<form
+method="GET">` elements — no client JS required for the core interaction.
+`/search` runs a title-only `ilike` match across all three live tables. This
+is a real but intentionally narrow v1: it doesn't search body text, and a
+"no matches" state says explicitly that it's titles-only rather than
+implying a broader search that isn't there.
+
+### Real plain-English summaries
+
+"We explain it in plain English" was live on the homepage before anything
+backed it — most freshly-ingested items simply had no official summary and
+said so. That gap got closed for real, not by softening the copy: each
+item's actual official full text (Congress.gov's formatted bill text,
+a Regulations.gov document's HTML content, a Federal Register order's raw
+text) is fetched once and summarized into the same four-part structure
+Stage 1 used, via a fixed prompt that requires the model to stay grounded in
+the supplied text and forbids editorializing. Generation is idempotent per
+item (skipped if `ai_plain_english` is already set), so the recurring
+ingestion cron doesn't re-spend on unchanged items.
+
+### Accounts
+
+Save and Track are real now, backed by `saved_items` / `tracked_items`
+tables keyed on `(user_id, item_kind, item_id)`, using Supabase Auth
+(email/password). A few decisions worth recording:
+
+- **Auth uses a second, different Supabase key on purpose.** Every other
+  table in this app is only ever touched server-side with the secret key.
+  Auth itself needs the separate publishable key (safe for the browser) so
+  the standard Supabase session-cookie flow works — but the actual
+  save/track *writes* still go through the secret-key admin client after
+  the server independently verifies the session, so `saved_items` /
+  `tracked_items` keep the same "RLS on, no policies, server-only access"
+  posture as every other table rather than relying on RLS policies to
+  enforce ownership.
+- **A real, load-bearing regression, caught before shipping:** giving the
+  root layout a per-request session check (to show the signed-in email in
+  the header) silently forced every single page in the app — including
+  static legal pages like `/privacy` that have nothing to do with
+  accounts — out of static generation. Next.js taints an entire layout
+  subtree dynamic the moment anything in it reads cookies. Fixed by moving
+  the header's auth check to the client (via `onAuthStateChange` plus a
+  `usePathname`-keyed re-check, since sign-in/out redirect through a Server
+  Action's soft navigation, which doesn't remount a persistent layout
+  component). Worth remembering for any future per-user UI: per-user data
+  belongs on the specific pages that need it, never in the root layout.
+- **Detail pages for legislation/regulations/executive-orders are no longer
+  cached (`revalidate` removed).** They now render each visitor's own
+  Save/Track state, so they can't be shared across users via ISR — the
+  index pages and homepage, which show no per-user data, keep their 5-minute
+  revalidation.
+- Clicking Save or Track while signed out redirects to `/sign-in?next=<page>`
+  rather than reintroducing Stage 1's disabled-button-with-tooltip pattern,
+  since the feature is real now and a normal auth redirect is the honest
+  version of "you need an account for this."
+
 ## Stage 3 — scheduled refresh, and regulations/executive orders go live
 
 All three trackers are now live. Regulations come from the Regulations.gov

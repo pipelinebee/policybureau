@@ -6,20 +6,8 @@ type PlainEnglishBlockProps = {
 
 export default function PlainEnglishBlock({ content }: PlainEnglishBlockProps) {
   return (
-    <section
-      aria-labelledby="plain-english-heading"
-      className="rounded-card border border-rule bg-lilac/50 p-5 sm:p-6"
-    >
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="plain-english-heading" className="font-display text-lg font-semibold text-ink">
-          Plain-English explanation
-        </h2>
-        <p className="text-xs text-slate">
-          Generated from the official text. Not legal advice.
-        </p>
-      </div>
-
-      <div className="mt-5 flex flex-col gap-5">
+    <section className="rounded-card border border-rule bg-lilac/50 p-5 sm:p-6">
+      <div className="flex flex-col gap-5">
         <div>
           <h3 className="text-sm font-semibold text-ink">What it does</h3>
           <ul className="mt-2 flex flex-col gap-1.5 text-sm text-ink">

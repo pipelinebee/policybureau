@@ -1,6 +1,8 @@
 // Shared ingestion logic for pulling proposed and final rules from the
 // Regulations.gov API and upserting them into Supabase.
 import { createClient } from "@supabase/supabase-js";
+import { fetchRegulationFullText } from "./full-text.mjs";
+import { generatePlainEnglishSummary } from "./summarize.mjs";
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -53,11 +55,15 @@ export async function ingestRegulations({ limitPerType = 15, log = console.log }
   const API_KEY = process.env.REGULATIONS_GOV_API_KEY;
   const SUPABASE_URL = process.env.SUPABASE_URL;
   const SUPABASE_SECRET_KEY = process.env.SUPABASE_SECRET_KEY;
+  const ANTHROPIC_API_KEY = process.env.ANTHROPIC_API_KEY;
 
   if (!API_KEY || !SUPABASE_URL || !SUPABASE_SECRET_KEY) {
     throw new Error(
       "Missing REGULATIONS_GOV_API_KEY, SUPABASE_URL, or SUPABASE_SECRET_KEY."
     );
+  }
+  if (!ANTHROPIC_API_KEY) {
+    log("Warning: ANTHROPIC_API_KEY not set — skipping plain-English summary generation.");
   }
 
   const supabase = createClient(SUPABASE_URL, SUPABASE_SECRET_KEY, {
@@ -99,6 +105,35 @@ export async function ingestRegulations({ limitPerType = 15, log = console.log }
           ? classifyProposedRule(attrs)
           : classifyFinalRule(attrs, attrs.effectiveDate);
 
+      let aiSummaryFields = {};
+      if (ANTHROPIC_API_KEY) {
+        const { data: existing } = await supabase
+          .from("regulations")
+          .select("ai_plain_english")
+          .eq("id", doc.id)
+          .maybeSingle();
+
+        if (!existing?.ai_plain_english) {
+          try {
+            const fullText = await fetchRegulationFullText(attrs.fileFormats);
+            const aiSummary = await generatePlainEnglishSummary({
+              title: attrs.title,
+              fullText,
+              apiKey: ANTHROPIC_API_KEY,
+            });
+            if (aiSummary) {
+              aiSummaryFields = {
+                ai_plain_english: aiSummary,
+                ai_summary_generated_at: new Date().toISOString(),
+              };
+              log(`    generated plain-English summary for ${doc.id}`);
+            }
+          } catch (err) {
+            log(`    summary generation failed for ${doc.id}: ${err.message}`);
+          }
+        }
+      }
+
       rows.push({
         id: doc.id,
         docket_id: attrs.docketId ?? null,
@@ -119,6 +154,7 @@ export async function ingestRegulations({ limitPerType = 15, log = console.log }
         status_label: classification.label,
         regulations_gov_url: `https://www.regulations.gov/document/${doc.id}`,
         ingested_at: new Date().toISOString(),
+        ...aiSummaryFields,
       });
 
       log(`  ${doc.id} — ${(attrs.title ?? "").slice(0, 60)}`);

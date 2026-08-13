@@ -27,15 +27,9 @@ const COLUMNS: { title: string; links: { label: string; href: string }[] }[] = [
       { label: "Disclaimer", href: "/disclaimer" },
     ],
   },
-  {
-    title: "Contact",
-    links: [
-      { label: "Contact us", href: "/contact" },
-      { label: "Press", href: "/press" },
-      { label: "Careers", href: "/careers" },
-    ],
-  },
 ];
+
+const CONTACT_EMAIL = "info@policybureau.co";
 
 export default function Footer() {
   return (
@@ -59,10 +53,29 @@ export default function Footer() {
               </ul>
             </div>
           ))}
+          <div>
+            <h2 className="text-sm font-semibold text-ink">Contact</h2>
+            <ul className="mt-3 flex flex-col gap-2">
+              <li>
+                <a
+                  href={`mailto:${CONTACT_EMAIL}`}
+                  className="text-sm text-slate transition-colors hover:text-bureau"
+                >
+                  {CONTACT_EMAIL}
+                </a>
+              </li>
+            </ul>
+          </div>
         </div>
 
         <div className="mt-10 flex flex-col gap-4 border-t border-rule pt-6 sm:flex-row sm:items-center sm:justify-between">
-          <Wordmark />
+          <div className="flex flex-col gap-1.5">
+            <Wordmark />
+            <p className="text-xs text-slate">
+              The Policy Bureau is the property of Pipeline Bee. All rights reserved.
+            </p>
+            <p className="text-xs text-slate">&copy; 2026 Pipeline Bee</p>
+          </div>
           <p className="max-w-md text-xs text-slate sm:text-right">
             An independent, nonpartisan source. Not affiliated with the U.S.
             government.
