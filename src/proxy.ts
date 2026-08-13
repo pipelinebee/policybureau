@@ -4,6 +4,14 @@ import { NextResponse, type NextRequest } from "next/server";
 // Refreshes the Supabase auth session cookie on every request. Renamed from
 // "middleware" to "proxy" as of Next.js 16 — same mechanism.
 export async function proxy(request: NextRequest) {
+  // Canonicalize www -> apex domain (both are valid Vercel domains/certs;
+  // this just picks one so links/SEO aren't split across two hosts).
+  if (request.nextUrl.hostname === "www.policybureau.co") {
+    const canonical = new URL(request.nextUrl);
+    canonical.hostname = "policybureau.co";
+    return NextResponse.redirect(canonical, 308);
+  }
+
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(

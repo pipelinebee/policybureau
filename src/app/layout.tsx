@@ -24,7 +24,7 @@ const plexMono = IBM_Plex_Mono({
   weight: ["400", "500", "600"],
 });
 
-const siteUrl = "https://thepolicybureau.example";
+const siteUrl = "https://policybureau.co";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
