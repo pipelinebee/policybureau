@@ -122,3 +122,50 @@ than make all three "a little bit real." A few decisions worth recording:
   bill fixtures were dropped (`resolveRelatedItem` now returns nothing for
   bill-kind related items) rather than left pointing at IDs that no longer
   resolve to a real page.
+
+## Stage 3 — scheduled refresh, and regulations/executive orders go live
+
+All three trackers are now live. Regulations come from the Regulations.gov
+API, executive orders from the Federal Register API (no API key needed for
+that one), following the same shape Stage 2 established for legislation.
+Legislation refresh is also no longer a manual-only step.
+
+- **Scheduled refresh is a signed HTTP endpoint, not a session-tied cron.**
+  Each ingestion's core logic lives once in `src/lib/ingest/*.mjs`, called
+  by both a CLI script (`npm run ingest:*`, for local/manual runs) and an
+  authenticated route handler (`/api/cron/ingest-*`, checked against
+  `CRON_SECRET`). `vercel.json` schedules those routes every 6 hours. This
+  only actually fires once the project is deployed to Vercel — locally it's
+  just an endpoint anyone with the secret can hit manually.
+- **The chip went from "Live · Congress.gov" to just "Live."** Once the
+  same chip had to sit on regulations (Regulations.gov) and executive orders
+  (Federal Register) too, naming one specific source in it would have been
+  wrong on two-thirds of the pages that show it. Genericizing it was the fix
+  rather than adding a source-name prop everywhere — the type label right
+  next to it ("REGULATION," "EXECUTIVE ORDER") already gives that context.
+- **The demonstration-data banner became a live-data banner.** With nothing
+  left to demonstrate, the "Demonstration data — not live government
+  information" framing would have been actively wrong. It's now
+  `DataSourceBanner`: "All data is live... Stage and status are inferred
+  from official records and may lag by a few hours" — the caveat shifted
+  from "this might be fake" to "this is real but heuristically classified,"
+  which is the honest residual risk once the data itself is genuine.
+- **"Trending issues" became "Trending regulation topics."** The curated
+  issue-area taxonomy from Stage 1 (`healthcare`, `technology-privacy`,
+  etc.) has no live counterpart — none of the three APIs tag documents
+  against it. Rather than fake a mapping, the homepage section now tallies
+  Regulations.gov's own `topics` field, which only regulations carry, and
+  says so explicitly instead of implying coverage across all three types.
+- **No fabricated "agencies directed" for live executive orders.** The
+  Federal Register API doesn't expose which agencies an order actually
+  directs — only the nominal issuing entity (always "Executive Office of
+  the President"), which isn't useful information. Rather than reuse Stage
+  1's fabricated agency list, the live executive order sidebar shows the
+  Federal Register citation and document number instead — what's actually
+  available, not an invented substitute for what isn't.
+- **The `OfficialSummaryBlock` empty-state bug.** It shipped in Stage 2
+  hardcoded to "Congress.gov" / "bill" and got reused as-is for regulations
+  and executive orders, so a regulation page briefly told readers no
+  summary had been published "for this bill" "on Congress.gov" — wrong
+  source, wrong noun. Fixed by threading `sourceName` and `itemLabel`
+  through from each page instead of hardcoding either.

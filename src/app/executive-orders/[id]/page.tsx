@@ -1,23 +1,21 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { executiveOrders, getExecutiveOrder, getAgency } from "@/data/sample";
+import { getLiveExecutiveOrder, deriveExecutiveOrderSummary } from "@/data/live/executive-orders";
 import { EXECUTIVE_ORDER_STAGES } from "@/data/sample/types";
 import DetailPage from "@/components/detail/DetailPage";
-import SampleChip from "@/components/data/SampleChip";
+import LiveChip from "@/components/data/LiveChip";
 
-export function generateStaticParams() {
-  return executiveOrders.map((eo) => ({ id: eo.id }));
-}
+export const revalidate = 300;
 
 export async function generateMetadata(
   props: PageProps<"/executive-orders/[id]">
 ): Promise<Metadata> {
   const { id } = await props.params;
-  const eo = getExecutiveOrder(id);
+  const eo = await getLiveExecutiveOrder(id);
   if (!eo) return {};
   return {
-    title: `E.O. ${eo.eoNumber}: ${eo.title}`,
-    description: eo.summary,
+    title: `E.O. ${eo.eo_number}: ${eo.title}`,
+    description: deriveExecutiveOrderSummary(eo),
     alternates: { canonical: `/executive-orders/${eo.id}` },
   };
 }
@@ -26,45 +24,48 @@ export default async function ExecutiveOrderPage(
   props: PageProps<"/executive-orders/[id]">
 ) {
   const { id } = await props.params;
-  const eo = getExecutiveOrder(id);
+  const eo = await getLiveExecutiveOrder(id);
   if (!eo) notFound();
 
-  const directedAgencies = eo.agencyIds
-    .map(getAgency)
-    .filter((a): a is NonNullable<typeof a> => Boolean(a));
+  const importantDates = [
+    eo.signing_date ? { label: "Signed", date: eo.signing_date } : null,
+    eo.publication_date
+      ? { label: "Published in Federal Register", date: eo.publication_date }
+      : null,
+  ].filter((d): d is { label: string; date: string } => Boolean(d));
 
   return (
     <DetailPage
       typeLabel="Executive order"
-      identifier={`E.O. ${eo.eoNumber}`}
+      identifier={`E.O. ${eo.eo_number}`}
       title={eo.title}
-      summary={eo.summary}
-      status={eo.status}
-      lastVerified={eo.lastVerified}
-      officialSource={eo.officialSource}
-      dataChip={<SampleChip />}
-      plainEnglish={eo.plainEnglish}
+      summary={deriveExecutiveOrderSummary(eo)}
+      status={{ kind: eo.status_kind, label: eo.status_label }}
+      lastVerified={eo.ingested_at}
+      officialSource={{
+        label: "View on FederalRegister.gov",
+        url: eo.html_url ?? "https://www.federalregister.gov",
+      }}
+      dataChip={<LiveChip />}
+      officialSummary={eo.abstract}
+      itemNoun="executive order"
       stages={EXECUTIVE_ORDER_STAGES}
-      stageIndex={eo.stageIndex}
-      importantDates={eo.importantDates}
-      relatedItems={eo.relatedItems}
-      sourceMethodology={eo.sourceMethodology}
+      stageIndex={eo.stage_index}
+      importantDates={importantDates}
+      relatedItems={[]}
+      sourceMethodology="Pulled live from the Federal Register API. The Federal Register does not publish a structured list of agencies directed to comply, so that isn't shown here — only what's actually sourced."
       sidebarExtra={
-        <section aria-labelledby="agencies-heading">
-          <h2 id="agencies-heading" className="font-display text-lg font-semibold text-ink">
-            Agencies directed
+        <section aria-labelledby="citation-heading">
+          <h2 id="citation-heading" className="font-display text-lg font-semibold text-ink">
+            Federal Register citation
           </h2>
           <div className="mt-4 rounded-card border border-rule bg-surface p-5">
-            <ul className="flex flex-col gap-2">
-              {directedAgencies.map((agency) => (
-                <li key={agency.id} className="text-sm text-ink">
-                  {agency.name}
-                  <span className="ml-1.5 font-mono text-xs text-slate">
-                    ({agency.abbreviation})
-                  </span>
-                </li>
-              ))}
-            </ul>
+            {eo.citation && <p className="text-sm font-medium text-ink">{eo.citation}</p>}
+            {eo.document_number && (
+              <p className="mt-1 font-mono text-xs text-slate">
+                Document {eo.document_number}
+              </p>
+            )}
           </div>
         </section>
       }

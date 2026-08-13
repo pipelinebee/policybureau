@@ -1,17 +1,59 @@
 import type { Metadata } from "next";
-import ComingSoon from "@/components/ui/ComingSoon";
+import ItemCard from "@/components/ui/ItemCard";
+import LiveChip from "@/components/data/LiveChip";
+import { getLiveRegulations } from "@/data/live/regulations";
+
+export const revalidate = 300;
 
 export const metadata: Metadata = {
   title: "Regulations",
-  description: "Browse all tracked federal regulations.",
+  description: "Recently posted federal regulations, live from Regulations.gov.",
   alternates: { canonical: "/regulations" },
 };
 
-export default function RegulationsIndexPage() {
+export default async function RegulationsIndexPage() {
+  const regulations = await getLiveRegulations(40);
+
   return (
-    <ComingSoon
-      title="The full regulation tracker is coming in a later stage"
-      description="Stage 1 previews individual regulation pages linked from the homepage. Browsing, filtering, and search across all tracked regulations will be built in a future stage."
-    />
+    <div className="mx-auto max-w-[1180px] px-4 py-12 sm:px-6 sm:py-16">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <div>
+          <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-slate">
+            Regulations
+          </span>
+          <h1 className="mt-2 font-display text-3xl font-semibold text-ink sm:text-4xl">
+            Recently posted regulations
+          </h1>
+          <p className="mt-2 max-w-xl text-sm text-slate">
+            The {regulations.length} most recently posted proposed and final
+            rules, pulled live from the Regulations.gov API. Filtering and
+            search are coming in a later stage.
+          </p>
+        </div>
+      </div>
+
+      {regulations.length === 0 ? (
+        <p className="mt-10 text-sm text-slate">
+          No live regulation data is available right now.
+        </p>
+      ) : (
+        <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {regulations.map((regulation) => (
+            <ItemCard
+              key={regulation.id}
+              item={{
+                kind: "regulation",
+                identifier: regulation.identifier,
+                title: regulation.title,
+                summary: regulation.summary,
+                status: regulation.status,
+                href: regulation.href,
+              }}
+              dataChip={<LiveChip />}
+            />
+          ))}
+        </div>
+      )}
+    </div>
   );
 }

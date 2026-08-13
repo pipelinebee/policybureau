@@ -1,8 +1,14 @@
 type OfficialSummaryBlockProps = {
   summary: string | null;
+  sourceName: string;
+  itemLabel: string;
 };
 
-export default function OfficialSummaryBlock({ summary }: OfficialSummaryBlockProps) {
+export default function OfficialSummaryBlock({
+  summary,
+  sourceName,
+  itemLabel,
+}: OfficialSummaryBlockProps) {
   return (
     <section
       aria-labelledby="official-summary-heading"
@@ -12,11 +18,11 @@ export default function OfficialSummaryBlock({ summary }: OfficialSummaryBlockPr
         <h2 id="official-summary-heading" className="font-display text-lg font-semibold text-ink">
           Official summary
         </h2>
-        <p className="text-xs text-slate">As published on Congress.gov. Not legal advice.</p>
+        <p className="text-xs text-slate">As published on {sourceName}. Not legal advice.</p>
       </div>
       <p className="mt-4 text-sm text-ink">
         {summary ??
-          "No official summary has been published for this bill yet. Congress.gov typically adds one after committee action."}
+          `No official summary has been published for this ${itemLabel} yet.`}
       </p>
     </section>
   );

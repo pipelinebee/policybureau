@@ -22,6 +22,8 @@ type DetailPageProps = {
   plainEnglish?: PlainEnglish;
   /** Live-data path: the real official summary text, or null if none published yet. */
   officialSummary?: string | null;
+  /** Live-data path only: noun used in the "no summary published" fallback, e.g. "bill". */
+  itemNoun?: string;
   stages: readonly string[];
   stageIndex: number;
   importantDates: ImportantDate[];
@@ -42,6 +44,7 @@ export default function DetailPage({
   dataChip,
   plainEnglish,
   officialSummary,
+  itemNoun = "item",
   stages,
   stageIndex,
   importantDates,
@@ -96,7 +99,11 @@ export default function DetailPage({
           {plainEnglish ? (
             <PlainEnglishBlock content={plainEnglish} />
           ) : (
-            <OfficialSummaryBlock summary={officialSummary ?? null} />
+            <OfficialSummaryBlock
+              summary={officialSummary ?? null}
+              sourceName={officialSource.label.replace(/^View on /, "")}
+              itemLabel={itemNoun}
+            />
           )}
 
           <section aria-labelledby="important-dates-heading">

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Fraunces, IBM_Plex_Sans, IBM_Plex_Mono } from "next/font/google";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
-import SampleDataBanner from "@/components/data/SampleDataBanner";
+import DataSourceBanner from "@/components/data/DataSourceBanner";
 import "./globals.css";
 
 const fraunces = Fraunces({
@@ -57,7 +57,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${fraunces.variable} ${plexSans.variable} ${plexMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col font-sans text-ink">
-        <SampleDataBanner />
+        <DataSourceBanner />
         <Header />
         <main className="flex-1">{children}</main>
         <Footer />

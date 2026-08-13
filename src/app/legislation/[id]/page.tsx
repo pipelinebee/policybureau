@@ -47,6 +47,7 @@ export default async function BillPage(props: PageProps<"/legislation/[id]">) {
       }}
       dataChip={<LiveChip />}
       officialSummary={bill.official_summary}
+      itemNoun="bill"
       stages={BILL_STAGES}
       stageIndex={bill.stage_index}
       importantDates={importantDates}

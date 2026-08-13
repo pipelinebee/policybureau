@@ -7,7 +7,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "ingest:bills": "node --env-file=.env.local scripts/ingest-bills.mjs"
+    "ingest:bills": "node --env-file=.env.local scripts/ingest-bills.mjs",
+    "ingest:eos": "node --env-file=.env.local scripts/ingest-executive-orders.mjs",
+    "ingest:regulations": "node --env-file=.env.local scripts/ingest-regulations.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.112.3",

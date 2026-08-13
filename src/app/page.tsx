@@ -5,16 +5,11 @@ import ItemCard, { type ItemCardData } from "@/components/ui/ItemCard";
 import StatusChip from "@/components/ui/StatusChip";
 import DaysRemainingChip from "@/components/ui/DaysRemainingChip";
 import NewsletterForm from "@/components/ui/NewsletterForm";
-import SampleChip from "@/components/data/SampleChip";
 import LiveChip from "@/components/data/LiveChip";
-import {
-  getFeedItems,
-  getDeadlineItems,
-  getTrendingIssues,
-  daysUntil,
-  typeLabel,
-} from "@/data/sample";
+import { typeLabel } from "@/data/sample";
 import { getLiveBills } from "@/data/live/bills";
+import { getLiveRegulations, getTrendingRegulationTopics } from "@/data/live/regulations";
+import { getLiveExecutiveOrders } from "@/data/live/executive-orders";
 
 export const revalidate = 300;
 
@@ -34,7 +29,7 @@ const HOW_IT_WORKS = [
   {
     step: "2",
     title: "We explain it in plain English",
-    body: "Each item gets a plain-language breakdown of what it does, why it matters, and who it affects — kept separate from the verified facts.",
+    body: "Each item gets the real official summary when one has been published — never an invented one — kept separate from the verified facts.",
   },
   {
     step: "3",
@@ -43,11 +38,22 @@ const HOW_IT_WORKS = [
   },
 ];
 
-type HomeItem = ItemCardData & { id: string; lastUpdated: string; isLive: boolean };
+function daysUntil(dateString: string): number {
+  const target = new Date(`${dateString}T12:00:00Z`);
+  return Math.round((target.getTime() - Date.now()) / (1000 * 60 * 60 * 24));
+}
+
+type HomeItem = ItemCardData & { id: string; lastUpdated: string; deadlineDate?: string | null };
 
 export default async function HomePage() {
-  const liveBills = await getLiveBills(40);
-  const liveBillItems: HomeItem[] = liveBills.map((bill) => ({
+  const [liveBills, liveRegulations, liveExecutiveOrders, trendingTopics] = await Promise.all([
+    getLiveBills(40),
+    getLiveRegulations(40),
+    getLiveExecutiveOrders(25),
+    getTrendingRegulationTopics(8),
+  ]);
+
+  const billItems: HomeItem[] = liveBills.map((bill) => ({
     kind: "bill",
     id: bill.id,
     identifier: bill.identifier,
@@ -56,26 +62,39 @@ export default async function HomePage() {
     status: bill.status,
     href: bill.href,
     lastUpdated: bill.lastUpdated,
-    isLive: true,
   }));
-  const sampleItems: HomeItem[] = [
-    ...getFeedItems("regulation"),
-    ...getFeedItems("executive-order"),
-  ].map((item) => ({ ...item, isLive: false }));
+  const regulationItems: HomeItem[] = liveRegulations.map((reg) => ({
+    kind: "regulation",
+    id: reg.id,
+    identifier: reg.identifier,
+    title: reg.title,
+    summary: reg.summary,
+    status: reg.status,
+    href: reg.href,
+    lastUpdated: reg.lastUpdated,
+    deadlineDate: reg.deadlineDate,
+  }));
+  const eoItems: HomeItem[] = liveExecutiveOrders.map((eo) => ({
+    kind: "executive-order",
+    id: eo.id,
+    identifier: eo.identifier,
+    title: eo.title,
+    summary: eo.summary,
+    status: eo.status,
+    href: eo.href,
+    lastUpdated: eo.lastUpdated,
+  }));
 
-  const allItems = [...liveBillItems, ...sampleItems];
+  const allItems = [...billItems, ...regulationItems, ...eoItems];
   const byRecency = (a: HomeItem, b: HomeItem) =>
     a.lastUpdated < b.lastUpdated ? 1 : -1;
 
   const briefing = [...allItems].sort(byRecency).slice(0, 4);
   const recentlyUpdated = [...allItems].sort(byRecency).slice(0, 6);
-  const legislationLane = liveBillItems.slice(0, 3);
-  const regulationsLane = sampleItems.filter((i) => i.kind === "regulation").slice(0, 3);
-  const executiveOrdersLane = sampleItems
-    .filter((i) => i.kind === "executive-order")
-    .slice(0, 3);
-  const trendingIssues = getTrendingIssues(6);
-  const deadlines = getDeadlineItems(4);
+  const legislationLane = billItems.slice(0, 3);
+  const regulationsLane = regulationItems.slice(0, 3);
+  const executiveOrdersLane = eoItems.slice(0, 3);
+  const deadlines = regulationItems.filter((i) => i.status.kind === "deadline").slice(0, 4);
 
   return (
     <>
@@ -101,9 +120,7 @@ export default async function HomePage() {
             <h2 id="briefing-heading" className="font-display text-2xl font-semibold text-ink">
               What changed today
             </h2>
-            <p className="text-sm text-slate">
-              Legislation is live · regulations &amp; executive orders are demonstration data
-            </p>
+            <p className="text-sm text-slate">Live from Congress.gov, Regulations.gov &amp; the Federal Register</p>
           </div>
           <ul className="mt-6 flex flex-col divide-y divide-rule rounded-card border border-rule bg-surface">
             {briefing.map((item) => (
@@ -114,7 +131,7 @@ export default async function HomePage() {
                       {typeLabel(item.kind)}
                     </span>
                     <span className="font-mono text-xs text-slate">{item.identifier}</span>
-                    {item.isLive ? <LiveChip /> : <SampleChip />}
+                    <LiveChip />
                   </div>
                   <Link href={item.href} className="font-medium text-ink hover:text-bureau">
                     {item.title}
@@ -137,21 +154,21 @@ export default async function HomePage() {
           />
         </div>
 
-        {/* Trending issues + deadlines approaching */}
+        {/* Trending topics + deadlines approaching */}
         <div className="grid grid-cols-1 gap-14 lg:grid-cols-[1fr_1.4fr]">
           <section aria-labelledby="trending-heading">
             <h2 id="trending-heading" className="font-display text-2xl font-semibold text-ink">
-              Trending issues
+              Trending regulation topics
             </h2>
-            <p className="mt-1 text-xs text-slate">From demonstration regulations &amp; executive orders</p>
+            <p className="mt-1 text-xs text-slate">From live Regulations.gov subject tags</p>
             <ul className="mt-5 flex flex-wrap gap-2">
-              {trendingIssues.map(({ issue, count }) => (
-                <li key={issue.id}>
+              {trendingTopics.map(({ topic, count }) => (
+                <li key={topic}>
                   <Link
-                    href="/issues"
+                    href="/regulations"
                     className="inline-flex items-center gap-1.5 rounded-full border border-rule bg-surface px-3.5 py-1.5 text-sm font-medium text-ink transition-colors hover:border-bureau hover:text-bureau"
                   >
-                    {issue.name}
+                    {topic}
                     <span className="text-xs text-slate">{count}</span>
                   </Link>
                 </li>
@@ -196,11 +213,7 @@ export default async function HomePage() {
           </h2>
           <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {recentlyUpdated.map((item) => (
-              <ItemCard
-                key={`${item.kind}-${item.id}`}
-                item={item}
-                dataChip={item.isLive ? <LiveChip /> : <SampleChip />}
-              />
+              <ItemCard key={`${item.kind}-${item.id}`} item={item} dataChip={<LiveChip />} />
             ))}
           </div>
         </section>
@@ -272,11 +285,7 @@ function LaneSection({
           <p className="text-sm text-slate">Nothing to show right now.</p>
         ) : (
           items.map((item) => (
-            <ItemCard
-              key={`${item.kind}-${item.id}`}
-              item={item}
-              dataChip={item.isLive ? <LiveChip /> : <SampleChip />}
-            />
+            <ItemCard key={`${item.kind}-${item.id}`} item={item} dataChip={<LiveChip />} />
           ))
         )}
       </div>
